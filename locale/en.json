@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Knowledge base",
+    "description": "Create and manage knowledge bases in Settings → Knowledge base, with independent parser, embedding, reranker and vision model choices per library. Use the Knowledge base menu in the composer to save a per-conversation default or change the selection for the next message only. Only selected libraries are searched; results are injected with [n] source markers and a citation instruction. Supports md, txt, pdf and docx, plus images when a vision model is configured. MinerU reuses the installed dsh-pdf-mineru official cloud configuration. Data lives in a dedicated directory under DSH_HOME and existing dsh-library data is copied read-only. Disabling the plugin stops injection but keeps the data."
+  }
+}

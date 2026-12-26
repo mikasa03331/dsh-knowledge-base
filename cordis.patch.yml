@@ -1,0 +1,8 @@
+# DSH knowledge-base bundle. The plugin owns its data under
+# $DSH_HOME/storages/dsh_knowledge_base and only reads other plugins' settings.
+- insert:
+    - id: dsh-knowledge-base
+      name: '@local/dsh-knowledge-base'
+      config:
+        embeddingModels: []
+        rerankModels: []
