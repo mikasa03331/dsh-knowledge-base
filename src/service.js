@@ -129,6 +129,7 @@ export class KnowledgeService {
     this.libraryTasks = new Map()
     this.controllers = new Map()
     this.busyLibraries = new Set()
+    this.cloudMutationChain = Promise.resolve()
     this.disposed = false
   }
 
@@ -245,6 +246,12 @@ export class KnowledgeService {
     return root[key]
   }
 
+  withCloudMutation(operation) {
+    const next = this.cloudMutationChain.then(operation, operation)
+    this.cloudMutationChain = next.then(() => undefined, () => undefined)
+    return next
+  }
+
   normalizeCloudKind(value) {
     if (value === 'embedding' || value === 'rerank') return value
     throw new KbError('kb/invalid-argument', '云端模型类型必须是 embedding 或 rerank')
@@ -262,11 +269,20 @@ export class KnowledgeService {
     }
     if (parsed.username || parsed.password) throw new KbError('kb/invalid-argument', 'API 地址不能包含用户名或密码')
     if (parsed.search || parsed.hash) throw new KbError('kb/invalid-argument', 'API 地址不能包含查询参数或锚点')
+    if (parsed.protocol === 'http:') {
+      const host = parsed.hostname.replace(/^\[|\]$/gu, '').toLowerCase()
+      const local = host === 'localhost' || host === '::1' || host === '0.0.0.0' || host.startsWith('127.')
+        || host.startsWith('10.') || host.startsWith('192.168.') || host.startsWith('169.254.')
+        || /^172\.(1[6-9]|2\d|3[01])\./u.test(host)
+      if (!local) throw new KbError('kb/invalid-argument', '非本机或局域网 API 地址必须使用 https://，以免 API Key 被明文传输')
+    }
     const model = String(raw.model ?? '').trim()
     if (!model || model.length > 200) throw new KbError('kb/invalid-argument', '模型名缺失或过长')
     const apiKey = typeof raw.apiKey === 'string' ? raw.apiKey.trim() : ''
     if (apiKey.length > 8192) throw new KbError('kb/invalid-argument', 'API Key 过长')
-    if (/[\r\n\t]/u.test(apiKey)) throw new KbError('kb/invalid-argument', 'API Key 包含非法字符')
+    if (apiKey && !/^[\x21-\x7E]+$/u.test(apiKey)) {
+      throw new KbError('kb/invalid-argument', 'API Key 只能包含可见 ASCII 字符，不能有空格或换行')
+    }
     const providerName = typeof raw.providerName === 'string'
       ? raw.providerName.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 80)
       : ''
@@ -370,17 +386,24 @@ export class KnowledgeService {
   }
 
   async cloudSave(payload, signal) {
+    return await this.withCloudMutation(() => this.cloudSaveNow(payload, signal))
+  }
+
+  async cloudSaveNow(payload, signal) {
     const draft = this.normalizeCloudInput(payload?.kind, payload)
     const test = await this.runCloudTest(draft, signal)
     if (draft.kind === 'embedding' && !draft.dims) draft.dims = test.dims
-    let credentials
+    const credentials = this.ctx.get?.('credentials')
+    let previousKey
+    let keyWritten = false
     if (draft.apiKey) {
-      credentials = this.ctx.get?.('credentials')
       if (!credentials || typeof credentials.set !== 'function') {
         throw new KbError('kb/credentials-unavailable', '当前 DSH 没有可用的凭据存储，无法保存 API Key')
       }
+      previousKey = await resolveCredential(this.ctx, draft.apiKeyEnv)
       try {
         await credentials.set(draft.apiKeyEnv, draft.apiKey)
+        keyWritten = true
       } catch (error) {
         throw new KbError('kb/credentials-failed', `无法保存 API Key：${briefError(error, 200)}`)
       }
@@ -388,6 +411,7 @@ export class KnowledgeService {
     const candidate = this.cloudCandidate(draft)
     const list = this.cloudEntries(draft.kind)
     const index = list.findIndex((entry) => entry && entry.id === candidate.id)
+    const previousEntry = index >= 0 ? list[index] : null
     const now = nowMs()
     const entry = {
       id: candidate.id,
@@ -409,9 +433,16 @@ export class KnowledgeService {
     try {
       await this.store.persistState()
     } catch (error) {
-      // Do not leave a newly stored key behind when the model record could not be written.
-      if (credentials && typeof credentials.unset === 'function') {
-        try { await credentials.unset(draft.apiKeyEnv) } catch {}
+      // Persist failed: restore both the previous model record and any previous
+      // credential value so a failed save cannot break existing models on the
+      // same API URL or leave a phantom entry in memory.
+      if (index >= 0) list[index] = previousEntry
+      else list.pop()
+      if (keyWritten) {
+        try {
+          if (previousKey !== undefined) await credentials.set(draft.apiKeyEnv, previousKey)
+          else if (typeof credentials?.unset === 'function') await credentials.unset(draft.apiKeyEnv)
+        } catch {}
       }
       throw error
     }
@@ -422,6 +453,10 @@ export class KnowledgeService {
   }
 
   async cloudRemove(payload) {
+    return await this.withCloudMutation(() => this.cloudRemoveNow(payload))
+  }
+
+  async cloudRemoveNow(payload) {
     const kind = this.normalizeCloudKind(payload?.kind)
     const id = typeof payload?.id === 'string' ? payload.id : ''
     if (!id) throw new KbError('kb/invalid-argument', '要移除的云端模型 id 缺失')

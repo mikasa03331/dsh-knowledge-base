@@ -158,7 +158,7 @@ window.__ModuleLoader__.load({
 			"cloud.apiKeyHint": "Key 保存在 DSH 凭据中，不写进插件配置，也不会在保存后回显。留空则使用这个 API 地址已保存的 Key。",
 			"cloud.advanced": "接口细节（已按预设填好，通常无需修改）",
 			"cloud.baseURL": "API 地址",
-			"cloud.baseURLHint": "通常填到 /v1 为止；嵌入会调用其后的 /embeddings，重排会调用 /rerank。",
+			"cloud.baseURLHint": "通常填到 /v1 为止；嵌入会调用其后的 /embeddings，重排会调用 /rerank。非本机或局域网地址必须使用 https://。",
 			"cloud.model": "模型名",
 			"cloud.dims": "向量维度",
 			"cloud.dimsHint": "可留空，测试成功后会自动填入。",
@@ -315,7 +315,7 @@ window.__ModuleLoader__.load({
 			"cloud.apiKeyHint": "The key is stored in DSH credentials, not in plugin configuration, and is never shown again. Leave it empty to reuse the key already stored for this API URL.",
 			"cloud.advanced": "Endpoint details (filled by the preset; usually no changes needed)",
 			"cloud.baseURL": "API URL",
-			"cloud.baseURLHint": "Usually ends at /v1; the plugin calls /embeddings or /rerank after it.",
+			"cloud.baseURLHint": "Usually ends at /v1; the plugin calls /embeddings or /rerank after it. Non-local addresses must use https://.",
 			"cloud.model": "Model name",
 			"cloud.dims": "Vector dimensions",
 			"cloud.dimsHint": "Leave empty to detect it with a successful connection test.",
@@ -795,7 +795,7 @@ window.__ModuleLoader__.load({
 			return h(Modal, { open: true, onClose: saving ? () => {} : onClose, labelledBy: titleId, className: "kb-modal-lg" },
 				h("div", { className: "kb-modal-body" },
 					h("h2", { id: titleId, className: "kb-modal-title" }, t(isEmbedding ? "cloud.embeddingTitle" : "cloud.rerankTitle")),
-					h("fieldset", { className: "kb-fieldset", disabled: saving },
+					h("fieldset", { className: "kb-fieldset", disabled: saving || test.busy },
 						h(Field, { label: t("cloud.preset"), htmlFor: presetId, hint: t("cloud.presetHint") },
 							h("select", {
 								id: presetId, className: "kb-select", value: form.presetId,
@@ -856,7 +856,7 @@ window.__ModuleLoader__.load({
 									model.warning ? h("span", { className: "kb-field-hint kb-warn" }, model.warning) : null),
 								h("button", {
 									type: "button", className: "kb-btn kb-btn-ghost kb-btn-danger kb-btn-xs",
-									disabled: Boolean(removingId),
+									disabled: saving || test.busy || Boolean(removingId),
 									onClick: () => void removeModel(model)
 								}, removingId === model.id ? h(Spinner, null) : null, removingId === model.id ? t("cloud.removeBusy") : t("cloud.remove")))))),
 					h("div", { className: "kb-modal-foot" },

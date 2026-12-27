@@ -34,7 +34,7 @@ const server = http.createServer(async (req, res) => {
   for await (const chunk of req) body += chunk
   const json = JSON.parse(body || '{}')
   const auth = req.headers.authorization
-  if (auth !== 'Bearer test-cloud-key') {
+  if (auth !== 'Bearer test-cloud-key' && auth !== 'Bearer updated-cloud-key') {
     res.writeHead(401, { 'content-type': 'application/json' })
     res.end(JSON.stringify({ error: { message: 'invalid api key' } }))
     return
@@ -120,10 +120,49 @@ try {
   )
 
   await service.deleteLibrary(created.library.id)
-  const removedEmbedding = await service.cloudRemove({ kind: 'embedding', id: embeddingId })
+
+  // A failed state write must restore both the model list and the previous key.
+  const beforeFailedSave = service.store.state.cloudModels.embedding.length
+  const originalPersist = service.store.persistState
+  service.store.persistState = async () => { throw new Error('simulated persist failure') }
+  let failedSave = false
+  try {
+    await service.cloudSave({ kind: 'embedding', baseURL, model: 'mock-embed', dims: 4, apiKey: 'updated-cloud-key' })
+  } catch {
+    failedSave = true
+  } finally {
+    service.store.persistState = originalPersist
+  }
+  assert.equal(failedSave, true)
+  assert.equal(secrets.get(cloudCredentialRef(baseURL)), 'test-cloud-key')
+  assert.equal(service.store.state.cloudModels.embedding.length, beforeFailedSave)
+
+  // cloudSave and cloudRemove are serialized: removal must wait until an
+  // in-flight save has observed the current shared credential.
+  const originalRunCloudTest = service.runCloudTest
+  let releaseSave
+  const saveGate = new Promise((resolve) => { releaseSave = resolve })
+  let gatePending = true
+  service.runCloudTest = async function gatedCloudTest(...args) {
+    if (gatePending) {
+      gatePending = false
+      await saveGate
+    }
+    return await originalRunCloudTest.apply(this, args)
+  }
+  const pendingSave = service.cloudSave({ kind: 'rerank', baseURL, model: 'mock-rerank-2', label: '第二个重排', apiKey: '' })
+  const pendingRemove = service.cloudRemove({ kind: 'embedding', id: embeddingId })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  releaseSave()
+  const savedRerank2 = await pendingSave
+  service.runCloudTest = originalRunCloudTest
+  const removedEmbedding = await pendingRemove
   assert.equal(removedEmbedding.removed, true)
   assert.equal(secrets.has(cloudCredentialRef(baseURL)), true, 'rerank still uses the shared key')
   await service.cloudRemove({ kind: 'rerank', id: rerankId })
+  assert.equal(secrets.has(cloudCredentialRef(baseURL)), true, 'the second rerank still uses the shared key')
+  assert.ok(savedRerank2.model.id)
+  await service.cloudRemove({ kind: 'rerank', id: savedRerank2.model.id })
   assert.equal(secrets.has(cloudCredentialRef(baseURL)), false, 'key is removed with its last cloud model')
 
   const afterRemove = await service.getCatalog(true)
@@ -134,6 +173,16 @@ try {
     kind: 'embedding', baseURL: 'ftp://example.com/v1', model: 'x', dims: 4,
   })
   assert.equal(invalidUrl.ok, false)
+  const insecureUrl = await service.cloudTest({
+    kind: 'embedding', baseURL: 'http://example.com/v1', model: 'mock-embed', dims: 4,
+  })
+  assert.equal(insecureUrl.ok, false)
+  assert.match(insecureUrl.message, /https/)
+  const invalidKey = await service.cloudTest({
+    kind: 'embedding', baseURL, model: 'mock-embed', dims: 4, apiKey: 'bad key',
+  })
+  assert.equal(invalidKey.ok, false)
+  assert.match(invalidKey.message, /API Key/)
 
   await service.store.flush()
   console.log('cloud models: embedding test', tested.message)
