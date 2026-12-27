@@ -277,7 +277,7 @@ export class KnowledgeService {
       if (!local) throw new KbError('kb/invalid-argument', '非本机或局域网 API 地址必须使用 https://，以免 API Key 被明文传输')
     }
     const model = String(raw.model ?? '').trim()
-    if (!model || model.length > 200) throw new KbError('kb/invalid-argument', '模型名缺失或过长')
+    if (!model || model.length > 200) throw new KbError('kb/invalid-argument', '模型 ID 缺失或过长')
     const apiKey = typeof raw.apiKey === 'string' ? raw.apiKey.trim() : ''
     if (apiKey.length > 8192) throw new KbError('kb/invalid-argument', 'API Key 过长')
     if (apiKey && !/^[\x21-\x7E]+$/u.test(apiKey)) {
@@ -289,7 +289,10 @@ export class KnowledgeService {
     const rawLabel = typeof raw.label === 'string'
       ? raw.label.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 160)
       : ''
-    const label = rawLabel || (providerName ? `${providerName} · ${model}` : model)
+    const rawDisplayName = typeof raw.displayName === 'string'
+      ? raw.displayName.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 160)
+      : ''
+    const label = rawDisplayName || rawLabel || (providerName ? `${providerName} · ${model}` : model)
     const presetId = typeof raw.presetId === 'string' ? raw.presetId.trim().slice(0, 100) || null : null
     const out = {
       kind,

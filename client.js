@@ -151,15 +151,18 @@ window.__ModuleLoader__.load({
 			"cloud.embeddingTitle": "接入云端嵌入模型",
 			"cloud.rerankTitle": "接入云端重排模型",
 			"cloud.preset": "服务商预设",
-			"cloud.custom": "自定义（OpenAI 兼容）",
-			"cloud.presetHint": "API 地址、模型和维度已按预设填好，通常只需填 API Key。",
+			"cloud.custom": "OpenAI 兼容（自定义）",
+			"cloud.presetHint": "选择预设会自动填好 API 地址、模型和维度；选择“OpenAI 兼容（自定义）”时请自己填写。",
+			"cloud.displayName": "显示名称",
+			"cloud.displayNameHint": "只用于知识库界面里显示，方便自己辨认；可留空，留空时自动使用服务商和模型 ID。",
+			"cloud.displayNamePlaceholder": "例如：我的嵌入模型",
 			"cloud.console": "打开服务商控制台获取 API Key",
 			"cloud.apiKey": "API Key",
-			"cloud.apiKeyHint": "Key 保存在 DSH 凭据中，不写进插件配置，也不会在保存后回显。留空则使用这个 API 地址已保存的 Key。",
+			"cloud.apiKeyHint": "第一次使用请填写 API Key；如果这个 API 地址之前已经保存过 Key，可以留空继续使用。Key 只存在 DSH 凭据中，不写进插件配置，保存后也不会回显。",
 			"cloud.advanced": "接口细节（已按预设填好，通常无需修改）",
 			"cloud.baseURL": "API 地址",
 			"cloud.baseURLHint": "通常填到 /v1 为止；嵌入会调用其后的 /embeddings，重排会调用 /rerank。非本机或局域网地址必须使用 https://。",
-			"cloud.model": "模型名",
+			"cloud.model": "模型 ID",
 			"cloud.dims": "向量维度",
 			"cloud.dimsHint": "可留空，测试成功后会自动填入。",
 			"cloud.batch": "批大小",
@@ -308,15 +311,18 @@ window.__ModuleLoader__.load({
 			"cloud.embeddingTitle": "Connect a cloud embedding model",
 			"cloud.rerankTitle": "Connect a cloud rerank model",
 			"cloud.preset": "Provider preset",
-			"cloud.custom": "Custom (OpenAI-compatible)",
-			"cloud.presetHint": "The API URL, model and dimensions are filled from the preset. Usually you only need the API key.",
+			"cloud.custom": "OpenAI-compatible (custom)",
+			"cloud.presetHint": "Choosing a preset fills the API URL, model and dimensions automatically. With OpenAI-compatible (custom), enter them yourself.",
+			"cloud.displayName": "Display name",
+			"cloud.displayNameHint": "Shown only in the knowledge-base UI. Optional; when empty, the provider name and model ID are used.",
+			"cloud.displayNamePlaceholder": "e.g. My embedding model",
 			"cloud.console": "Open the provider console for an API key",
 			"cloud.apiKey": "API key",
-			"cloud.apiKeyHint": "The key is stored in DSH credentials, not in plugin configuration, and is never shown again. Leave it empty to reuse the key already stored for this API URL.",
+			"cloud.apiKeyHint": "The first time, enter an API key. If a key is already stored for this API URL, you can leave this empty to reuse it. The key is stored only in DSH credentials, never in plugin configuration, and is never shown again.",
 			"cloud.advanced": "Endpoint details (filled by the preset; usually no changes needed)",
 			"cloud.baseURL": "API URL",
 			"cloud.baseURLHint": "Usually ends at /v1; the plugin calls /embeddings or /rerank after it. Non-local addresses must use https://.",
-			"cloud.model": "Model name",
+			"cloud.model": "Model ID",
 			"cloud.dims": "Vector dimensions",
 			"cloud.dimsHint": "Leave empty to detect it with a successful connection test.",
 			"cloud.batch": "Batch size",
@@ -662,6 +668,7 @@ window.__ModuleLoader__.load({
 					dims: "",
 					maxBatchItems: "16",
 					providerName: "自定义",
+					displayName: "",
 					apiKey: ""
 				};
 			}
@@ -672,6 +679,7 @@ window.__ModuleLoader__.load({
 				dims: kind === "embedding" && preset.dims ? String(preset.dims) : "",
 				maxBatchItems: kind === "embedding" && preset.maxBatchItems ? String(preset.maxBatchItems) : "16",
 				providerName: preset.providerName || "",
+				displayName: preset.label || "",
 				apiKey: ""
 			};
 		}
@@ -681,7 +689,7 @@ window.__ModuleLoader__.load({
 			const { kind, catalog, onClose, onCatalogChange, onSelected, onRemoved } = props;
 			const alive = useAlive();
 			const presets = (catalog.cloudPresets && catalog.cloudPresets[kind]) || [];
-			const [form, setForm] = useState(() => cloudFormFromPreset(kind, presets[0] || null));
+			const [form, setForm] = useState(() => cloudFormFromPreset(kind, null));
 			const [test, setTest] = useState({ busy: false, result: null, error: null });
 			const [saving, setSaving] = useState(false);
 			const [saveError, setSaveError] = useState(null);
@@ -690,6 +698,7 @@ window.__ModuleLoader__.load({
 			const titleId = useRef(nextId("kb-cloud-title")).current;
 			const idPrefix = useRef(nextId("kb-cloud")).current;
 			const presetId = idPrefix + "-preset";
+			const displayNameId = idPrefix + "-display-name";
 			const apiKeyId = idPrefix + "-key";
 			const baseId = idPrefix + "-base";
 			const modelId = idPrefix + "-model";
@@ -719,6 +728,7 @@ window.__ModuleLoader__.load({
 				kind,
 				presetId: form.presetId === "custom" ? null : form.presetId,
 				providerName: form.presetId === "custom" ? "自定义" : (form.providerName || ""),
+				displayName: form.displayName.trim(),
 				baseURL: form.baseURL.trim(),
 				model: form.model.trim(),
 				dims: isEmbedding && form.dims !== "" ? Number(form.dims) : undefined,
@@ -801,12 +811,18 @@ window.__ModuleLoader__.load({
 								id: presetId, className: "kb-select", value: form.presetId,
 								onChange: (e) => choosePreset(e.target.value)
 							},
-								presets.map((preset) => h("option", { key: preset.id, value: preset.id }, preset.label || preset.id)),
-								h("option", { value: "custom" }, t("cloud.custom"))),
+								h("option", { value: "custom" }, t("cloud.custom")),
+								presets.map((preset) => h("option", { key: preset.id, value: preset.id }, preset.label || preset.id))),
 							activePreset && activePreset.consoleUrl
 								? h("p", { className: "kb-field-hint" },
 									h("a", { className: "kb-cloud-link", href: activePreset.consoleUrl, target: "_blank", rel: "noreferrer" }, t("cloud.console")))
 								: null),
+						h(Field, { label: t("cloud.displayName"), htmlFor: displayNameId, hint: t("cloud.displayNameHint") },
+							h("input", {
+								id: displayNameId, className: "kb-input", type: "text", value: form.displayName,
+								placeholder: t("cloud.displayNamePlaceholder"), maxLength: 160,
+								onChange: (e) => patchForm({ displayName: e.target.value })
+							})),
 						h(Field, { label: t("cloud.apiKey"), htmlFor: apiKeyId, hint: t("cloud.apiKeyHint") },
 							h("input", {
 								id: apiKeyId, className: "kb-input", type: "password", value: form.apiKey,

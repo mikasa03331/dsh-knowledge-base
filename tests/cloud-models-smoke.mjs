@@ -80,12 +80,13 @@ try {
 
   const savedEmbedding = await service.cloudSave({
     kind: 'embedding', baseURL, model: 'mock-embed', dims: '', maxBatchItems: 7,
-    label: '本地模拟嵌入', presetId: 'mock-embed', apiKey: 'test-cloud-key',
+    displayName: '我的嵌入展示名', presetId: 'mock-embed', apiKey: 'test-cloud-key',
   })
   const embeddingId = savedEmbedding.model.id
   assert.equal(savedEmbedding.model.dims, 4)
   assert.equal(savedEmbedding.model.source, 'cloud')
   assert.equal(savedEmbedding.model.maxBatchItems, 7)
+  assert.equal(savedEmbedding.model.label, '我的嵌入展示名')
   assert.equal(secrets.get(cloudCredentialRef(baseURL)), 'test-cloud-key')
 
   const savedRerank = await service.cloudSave({

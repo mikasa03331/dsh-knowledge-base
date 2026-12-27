@@ -8,7 +8,7 @@ Public source: <https://github.com/mikasa03331/dsh-knowledge-base>
 
 Requirements:
 
-- DeepSeek Harness `^0.3.0-rc.4` (verified on `0.3.0-rc.5`).
+- DeepSeek Harness `^0.3.0-rc.4` or `^0.4.0-rc.1` (verified on `0.3.0-rc.5` and `0.4.0-rc.1`).
 - No build step is needed.
 - The **MinerU** parser is optional and additionally requires the installed [`dsh-pdf-mineru`](https://github.com/Yurzi/dsh-pdf-mineru) bundle. The other parsers work without it.
 
@@ -43,6 +43,8 @@ Then open **Settings → 知识库**, add a library, and choose its parser, embe
 
 ### Cloud embedding and rerank models
 
+The cloud model dialog defaults to **OpenAI-compatible (custom)**. You can optionally choose a provider preset to fill the API URL, model ID, vector dimensions and a default display name; every field remains editable. **Model ID** is sent to the provider. **Display name** is only used to identify the model in this UI, and can be any name you like.
+
 The **接入云端嵌入模型…** and **接入云端重排模型…** dialogs provide ready-filled provider presets:
 
 | Capability | Preset | Endpoint | Model | Embedding dimensions |
@@ -52,9 +54,9 @@ The **接入云端嵌入模型…** and **接入云端重排模型…** dialogs 
 | Rerank | 硅基流动 | `https://api.siliconflow.cn/v1` | `BAAI/bge-reranker-v2-m3` | — |
 | Rerank | Cohere | `https://api.cohere.com/v2` | `rerank-v3.5` | — |
 
-Choose a preset, paste your API key, and use **测试连接**. The connection test makes one small real request. For embeddings, an empty dimension field is filled from the vector returned by the test. **测试并保存** stores the endpoint and makes it appear in the library's model dropdown. **自定义（OpenAI 兼容）** exposes the API URL, model, dimensions and batch size for other services.
+Enter the API URL, model ID and API key (and optionally a display name) for a custom service, or choose a preset first. Use **测试连接** to check the configuration. The connection test makes one small real request. For embeddings, an empty dimension field is filled from the vector returned by the test. **测试并保存** stores the endpoint and makes it appear in the library's model dropdown.
 
-API keys are saved through the DSH credentials service, not in `state.json` or this repository. Keys are shared by cloud models using the same API URL, so the embedding and rerank entries for one provider do not ask for the key twice. The full key is never returned to the UI after saving. **移除** deletes a saved cloud model; removal is refused while a knowledge base still uses it.
+The first time you use an API URL, enter its API key. If that URL already has a saved key from an earlier cloud model, the field can be left empty to reuse it. API keys are saved through the DSH credentials service, not in `state.json` or this repository. Keys are shared by cloud models using the same API URL, so the embedding and rerank entries for one provider do not ask for the key twice. The full key is never returned to the UI after saving. **移除** deletes a saved cloud model; removal is refused while a knowledge base still uses it.
 
 Cloud endpoints and API keys are not transferred with this repository. Every user adds their own account and credential. The cloud provider receives the document text or query sent for embedding/reranking.
 
