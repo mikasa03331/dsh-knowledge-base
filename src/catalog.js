@@ -1,4 +1,5 @@
 import { resolveCredential } from './embedding.js'
+import { publicCloudPresets } from './cloud-presets.js'
 import { publicMinerU, resolveMinerU } from './mineru.js'
 import { isRecord, normalizedBaseURL } from './util.js'
 
@@ -119,10 +120,26 @@ function normalizeConfiguredRerank(raw) {
  * Discover selectable models from live DSH services. Nothing about the
  * available vision models is hardcoded: every configured provider is queried.
  */
-export async function buildCatalog(ctx, { config = {}, libraries = [] } = {}) {
+export async function buildCatalog(ctx, { config = {}, libraries = [], cloudModels = {} } = {}) {
   const embeddings = new Map()
   const fromDshLibrary = readDshLibraryEmbedding(ctx)
   addCandidate(embeddings, fromDshLibrary)
+
+  const cloudEmbeddings = Array.isArray(cloudModels?.embedding) ? cloudModels.embedding : []
+  for (const entry of cloudEmbeddings) {
+    if (!isRecord(entry)) continue
+    const candidate = embeddingCandidate({
+      baseURL: entry.baseURL,
+      model: entry.model,
+      dims: entry.dims,
+      apiKeyEnv: entry.apiKeyEnv,
+      maxBatchItems: entry.maxBatchItems,
+      source: 'cloud',
+      label: entry.label || `${entry.model}（${entry.dims} 维）`,
+    })
+    if (candidate?.baseURL && candidate.model && candidate.dims) embeddings.set(candidate.id, candidate)
+  }
+
   for (const library of libraries) {
     if (!library?.embedding) continue
     const e = library.embedding
@@ -142,6 +159,18 @@ export async function buildCatalog(ctx, { config = {}, libraries = [] } = {}) {
       const candidate = normalizeConfiguredRerank(raw)
       if (candidate) reranks.set(candidate.id, candidate)
     }
+  }
+  const cloudReranks = Array.isArray(cloudModels?.rerank) ? cloudModels.rerank : []
+  for (const entry of cloudReranks) {
+    if (!isRecord(entry)) continue
+    const candidate = rerankCandidate({
+      baseURL: entry.baseURL,
+      model: entry.model,
+      apiKeyEnv: entry.apiKeyEnv,
+      source: 'cloud',
+      label: entry.label || entry.model,
+    })
+    if (candidate?.baseURL && candidate.model) reranks.set(candidate.id, candidate)
   }
 
   const llm = ctx.get?.('llm')
@@ -200,5 +229,6 @@ export async function buildCatalog(ctx, { config = {}, libraries = [] } = {}) {
     defaultVision,
     defaultProvider,
     mineru,
+    cloudPresets: publicCloudPresets(),
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-knowledge-base",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A DeepSeek Harness knowledge base with per-library parsers and models, hybrid/image PDF transcription, page-vision Markdown, and citation-aware retrieval.",
   "license": "MIT",
   "repository": {
@@ -38,6 +38,7 @@
     "locale",
     "icon.svg",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
   ],

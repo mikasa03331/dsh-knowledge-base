@@ -48,7 +48,7 @@ export function normalizeVector(vector, expectedDims = 0) {
  * Embed strings with the OpenAI-compatible `/embeddings` endpoint of the
  * chosen library configuration. Vectors are normalized for cosine search.
  */
-export async function embedTexts(ctx, embedding, texts, { signal, timeoutMs = 120000 } = {}) {
+export async function embedTexts(ctx, embedding, texts, { signal, timeoutMs = 120000, apiKey: apiKeyOverride } = {}) {
   if (!embedding || typeof embedding !== 'object') throw new Error('该知识库未配置可用的嵌入模型')
   const baseURL = normalizedBaseURL(embedding.baseURL)
   const model = typeof embedding.model === 'string' ? embedding.model.trim() : ''
@@ -56,7 +56,7 @@ export async function embedTexts(ctx, embedding, texts, { signal, timeoutMs = 12
   if (!/^https?:\/\//u.test(baseURL)) throw new Error('嵌入模型端点必须是 http(s) URL')
   if (!model) throw new Error('嵌入模型名称不能为空')
   if (!Array.isArray(texts) || texts.length === 0) return []
-  const apiKey = await resolveCredential(ctx, embedding.apiKeyEnv)
+  const apiKey = typeof apiKeyOverride === 'string' ? apiKeyOverride : await resolveCredential(ctx, embedding.apiKeyEnv)
   const headers = { 'content-type': 'application/json' }
   if (apiKey) headers.authorization = `Bearer ${apiKey}`
   const batchSize = Math.max(1, Math.min(64, Number(embedding.maxBatchItems) || 16))
@@ -104,14 +104,14 @@ export async function embedTexts(ctx, embedding, texts, { signal, timeoutMs = 12
 }
 
 /** Call an OpenAI/Cohere-style `/rerank` endpoint and return sorted indices. */
-export async function rerankTexts(ctx, rerank, query, documents, { signal, timeoutMs = 90000, topN } = {}) {
+export async function rerankTexts(ctx, rerank, query, documents, { signal, timeoutMs = 90000, topN, apiKey: apiKeyOverride } = {}) {
   if (!rerank || typeof rerank !== 'object') throw new Error('该知识库未配置重排模型')
   const baseURL = normalizedBaseURL(rerank.baseURL)
   const model = typeof rerank.model === 'string' ? rerank.model.trim() : ''
   if (!/^https?:\/\//u.test(baseURL)) throw new Error('重排模型端点必须是 http(s) URL')
   if (!model) throw new Error('重排模型名称不能为空')
   if (!Array.isArray(documents) || documents.length === 0) return []
-  const apiKey = await resolveCredential(ctx, rerank.apiKeyEnv)
+  const apiKey = typeof apiKeyOverride === 'string' ? apiKeyOverride : await resolveCredential(ctx, rerank.apiKeyEnv)
   const headers = { 'content-type': 'application/json' }
   if (apiKey) headers.authorization = `Bearer ${apiKey}`
   let response

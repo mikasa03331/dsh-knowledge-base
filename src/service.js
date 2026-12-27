@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { promises as fsp } from 'node:fs'
 import path from 'node:path'
-import { buildCatalog, embeddingCandidate, readDshLibraryEmbedding } from './catalog.js'
-import { embedTexts, normalizeVector } from './embedding.js'
+import { buildCatalog, embeddingCandidate, readDshLibraryEmbedding, rerankCandidate } from './catalog.js'
+import { cloudCredentialRef } from './cloud-presets.js'
+import { embedTexts, normalizeVector, resolveCredential, rerankTexts } from './embedding.js'
 import {
   classifyFile,
   extractDocxImages,
@@ -159,7 +160,11 @@ export class KnowledgeService {
   async getCatalog(force = false) {
     const now = nowMs()
     if (!force && this.catalog && now < this.catalogExpiresAt) return this.catalog
-    const value = await buildCatalog(this.ctx, { config: this.config, libraries: this.store.listLibraries() })
+    const value = await buildCatalog(this.ctx, {
+      config: this.config,
+      libraries: this.store.listLibraries(),
+      cloudModels: this.store.state.cloudModels,
+    })
     this.catalog = value
     this.catalogExpiresAt = now + 12000
     return value
@@ -229,6 +234,219 @@ export class KnowledgeService {
 
   async getCatalogView() {
     return { catalog: await this.getCatalog(false) }
+  }
+
+  cloudEntries(kind) {
+    const cloud = this.store.state.cloudModels
+    if (!isRecord(cloud)) this.store.state.cloudModels = { embedding: [], rerank: [] }
+    const root = this.store.state.cloudModels
+    const key = kind === 'rerank' ? 'rerank' : 'embedding'
+    if (!Array.isArray(root[key])) root[key] = []
+    return root[key]
+  }
+
+  normalizeCloudKind(value) {
+    if (value === 'embedding' || value === 'rerank') return value
+    throw new KbError('kb/invalid-argument', '云端模型类型必须是 embedding 或 rerank')
+  }
+
+  normalizeCloudInput(rawKind, raw) {
+    const kind = this.normalizeCloudKind(rawKind)
+    if (!isRecord(raw)) throw new KbError('kb/invalid-argument', '云端模型配置缺失')
+    const baseURL = normalizedBaseURL(raw.baseURL)
+    if (!baseURL || baseURL.length > 500) throw new KbError('kb/invalid-argument', 'API 地址缺失或过长')
+    let parsed
+    try { parsed = new URL(baseURL) } catch { throw new KbError('kb/invalid-argument', 'API 地址不是有效的 URL') }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new KbError('kb/invalid-argument', 'API 地址必须是 http:// 或 https:// 开头')
+    }
+    if (parsed.username || parsed.password) throw new KbError('kb/invalid-argument', 'API 地址不能包含用户名或密码')
+    if (parsed.search || parsed.hash) throw new KbError('kb/invalid-argument', 'API 地址不能包含查询参数或锚点')
+    const model = String(raw.model ?? '').trim()
+    if (!model || model.length > 200) throw new KbError('kb/invalid-argument', '模型名缺失或过长')
+    const apiKey = typeof raw.apiKey === 'string' ? raw.apiKey.trim() : ''
+    if (apiKey.length > 8192) throw new KbError('kb/invalid-argument', 'API Key 过长')
+    if (/[\r\n\t]/u.test(apiKey)) throw new KbError('kb/invalid-argument', 'API Key 包含非法字符')
+    const providerName = typeof raw.providerName === 'string'
+      ? raw.providerName.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 80)
+      : ''
+    const rawLabel = typeof raw.label === 'string'
+      ? raw.label.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 160)
+      : ''
+    const label = rawLabel || (providerName ? `${providerName} · ${model}` : model)
+    const presetId = typeof raw.presetId === 'string' ? raw.presetId.trim().slice(0, 100) || null : null
+    const out = {
+      kind,
+      presetId,
+      baseURL,
+      model,
+      label,
+      apiKeyEnv: cloudCredentialRef(baseURL),
+      apiKey,
+    }
+    if (kind === 'embedding') {
+      const rawDims = raw.dims === '' || raw.dims === null || raw.dims === undefined ? 0 : Number(raw.dims)
+      if (!Number.isInteger(rawDims) || rawDims < 0 || rawDims > 65536) {
+        throw new KbError('kb/invalid-argument', '向量维度必须是 0–65536 的整数')
+      }
+      const rawBatch = raw.maxBatchItems === '' || raw.maxBatchItems === null || raw.maxBatchItems === undefined
+        ? 16 : Number(raw.maxBatchItems)
+      if (!Number.isInteger(rawBatch) || rawBatch < 1 || rawBatch > 64) {
+        throw new KbError('kb/invalid-argument', '批大小必须是 1–64 的整数')
+      }
+      out.dims = rawDims
+      out.maxBatchItems = rawBatch
+    }
+    return out
+  }
+
+  cloudCandidate(draft) {
+    if (draft.kind === 'embedding') {
+      return embeddingCandidate({
+        baseURL: draft.baseURL,
+        model: draft.model,
+        dims: draft.dims,
+        apiKeyEnv: draft.apiKeyEnv,
+        maxBatchItems: draft.maxBatchItems,
+        source: 'cloud',
+        label: draft.label,
+      })
+    }
+    return rerankCandidate({
+      baseURL: draft.baseURL,
+      model: draft.model,
+      apiKeyEnv: draft.apiKeyEnv,
+      source: 'cloud',
+      label: draft.label,
+    })
+  }
+
+  async runCloudTest(draft, signal) {
+    const storedKey = draft.apiKey || await resolveCredential(this.ctx, draft.apiKeyEnv)
+    const apiKey = storedKey || undefined
+    if (draft.kind === 'embedding') {
+      const candidate = embeddingCandidate({
+        baseURL: draft.baseURL,
+        model: draft.model,
+        dims: draft.dims,
+        apiKeyEnv: draft.apiKeyEnv,
+        maxBatchItems: draft.maxBatchItems,
+        source: 'cloud',
+        label: draft.label,
+      })
+      const vectors = await embedTexts(this.ctx, candidate, ['Connection test.'], {
+        signal, timeoutMs: 30000, apiKey,
+      })
+      const dims = Array.isArray(vectors[0]) ? vectors[0].length : 0
+      if (!dims) throw new Error('嵌入服务没有返回向量维度')
+      return { ok: true, message: `连接成功，返回 ${dims} 维向量`, dims }
+    }
+    const candidate = rerankCandidate({
+      baseURL: draft.baseURL,
+      model: draft.model,
+      apiKeyEnv: draft.apiKeyEnv,
+      source: 'cloud',
+      label: draft.label,
+    })
+    const rows = await rerankTexts(
+      this.ctx,
+      candidate,
+      'connection test',
+      ['first test document', 'second test document'],
+      { signal, timeoutMs: 30000, apiKey },
+    )
+    if (!Array.isArray(rows) || rows.length === 0) throw new Error('重排服务没有返回结果')
+    return { ok: true, message: '连接成功' }
+  }
+
+  async cloudTest(payload, signal) {
+    try {
+      const draft = this.normalizeCloudInput(payload?.kind, payload)
+      return await this.runCloudTest(draft, signal)
+    } catch (error) {
+      if (isAbort(error) || (signal && signal.aborted)) throw error
+      return { ok: false, message: briefError(error, 500) }
+    }
+  }
+
+  async cloudSave(payload, signal) {
+    const draft = this.normalizeCloudInput(payload?.kind, payload)
+    const test = await this.runCloudTest(draft, signal)
+    if (draft.kind === 'embedding' && !draft.dims) draft.dims = test.dims
+    let credentials
+    if (draft.apiKey) {
+      credentials = this.ctx.get?.('credentials')
+      if (!credentials || typeof credentials.set !== 'function') {
+        throw new KbError('kb/credentials-unavailable', '当前 DSH 没有可用的凭据存储，无法保存 API Key')
+      }
+      try {
+        await credentials.set(draft.apiKeyEnv, draft.apiKey)
+      } catch (error) {
+        throw new KbError('kb/credentials-failed', `无法保存 API Key：${briefError(error, 200)}`)
+      }
+    }
+    const candidate = this.cloudCandidate(draft)
+    const list = this.cloudEntries(draft.kind)
+    const index = list.findIndex((entry) => entry && entry.id === candidate.id)
+    const now = nowMs()
+    const entry = {
+      id: candidate.id,
+      kind: draft.kind,
+      presetId: draft.presetId,
+      baseURL: draft.baseURL,
+      model: draft.model,
+      label: draft.label,
+      apiKeyEnv: draft.apiKeyEnv,
+      createdAt: index >= 0 && Number(list[index]?.createdAt) ? list[index].createdAt : now,
+      updatedAt: now,
+    }
+    if (draft.kind === 'embedding') {
+      entry.dims = draft.dims
+      entry.maxBatchItems = draft.maxBatchItems
+    }
+    if (index >= 0) list[index] = entry
+    else list.push(entry)
+    try {
+      await this.store.persistState()
+    } catch (error) {
+      // Do not leave a newly stored key behind when the model record could not be written.
+      if (credentials && typeof credentials.unset === 'function') {
+        try { await credentials.unset(draft.apiKeyEnv) } catch {}
+      }
+      throw error
+    }
+    this.invalidateCatalog()
+    const catalog = await this.getCatalog(true)
+    const models = draft.kind === 'embedding' ? catalog.embeddingModels : catalog.rerankModels
+    return { model: models.find((item) => item.id === candidate.id) || candidate, catalog, updated: index >= 0 }
+  }
+
+  async cloudRemove(payload) {
+    const kind = this.normalizeCloudKind(payload?.kind)
+    const id = typeof payload?.id === 'string' ? payload.id : ''
+    if (!id) throw new KbError('kb/invalid-argument', '要移除的云端模型 id 缺失')
+    const list = this.cloudEntries(kind)
+    const index = list.findIndex((entry) => entry && entry.id === id)
+    if (index < 0) throw new KbError('kb/not-found', '没有找到这个云端模型')
+    const usedBy = this.store.listLibraries().find((library) => {
+      const selected = kind === 'embedding' ? library.embedding : library.rerank
+      return selected && selected.id === id
+    })
+    if (usedBy) {
+      throw new KbError('kb/conflict', `云端模型正被知识库「${usedBy.name || usedBy.id}」使用，请先在该知识库中换用其他模型后再移除`)
+    }
+    const [removed] = list.splice(index, 1)
+    await this.store.persistState()
+    const stillUsed = [...this.cloudEntries('embedding'), ...this.cloudEntries('rerank')]
+      .some((entry) => entry && entry.apiKeyEnv === removed.apiKeyEnv)
+    if (!stillUsed) {
+      const credentials = this.ctx.get?.('credentials')
+      if (credentials && typeof credentials.unset === 'function') {
+        try { await credentials.unset(removed.apiKeyEnv) } catch (error) { this.logWarn(`移除云端模型时未能删除凭据：${briefError(error)}`) }
+      }
+    }
+    this.invalidateCatalog()
+    return { removed: true, catalog: await this.getCatalog(true) }
   }
 
   validateSessionId(value) {

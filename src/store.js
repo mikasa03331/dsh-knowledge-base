@@ -18,6 +18,7 @@ function emptyState() {
     createdAt: nowMs(),
     libraries: [],
     sessions: {},
+    cloudModels: { embedding: [], rerank: [] },
     meta: { legacyImported: {} },
   }
 }
@@ -30,6 +31,10 @@ function normalizeLoadedState(raw) {
     createdAt: Number.isFinite(raw.createdAt) ? raw.createdAt : nowMs(),
     libraries: raw.libraries,
     sessions: raw.sessions,
+    cloudModels: {
+      embedding: Array.isArray(raw.cloudModels?.embedding) ? raw.cloudModels.embedding : [],
+      rerank: Array.isArray(raw.cloudModels?.rerank) ? raw.cloudModels.rerank : [],
+    },
     meta: isRecord(raw.meta) ? raw.meta : { legacyImported: {} },
   }
   if (!isRecord(state.meta.legacyImported)) state.meta.legacyImported = {}

@@ -113,14 +113,14 @@ window.__ModuleLoader__.load({
 			"editor.testFailed": "连接失败",
 			"editor.embedding": "嵌入模型",
 			"editor.embeddingRequired": "请选择嵌入模型。",
-			"editor.embeddingNone": "当前没有发现可用的嵌入模型或本地 OpenAI 兼容嵌入端点。",
+			"editor.embeddingNone": "当前没有可用的嵌入模型；可以通过下方入口接入云端 OpenAI 兼容嵌入模型。",
 			"editor.rerank": "重排模型",
 			"editor.rerankNone": "未配置（不使用重排）",
-			"editor.rerankNoneHint": "当前没有可用的重排服务，留空即不使用重排。在插件配置的 rerankModels 中配置 OpenAI 兼容 /rerank 端点后，会出现在此下拉中供选择。",
+			"editor.rerankNoneHint": "留空即不使用重排。也可以点击下方入口，接入云端 OpenAI 兼容重排模型。",
 			"editor.vision": "视觉模型",
 			"editor.visionNone": "未配置",
 			"editor.visionEmpty": "当前没有已配置且支持图片输入的模型。",
-			"editor.visionHint": "仅在解析图片、PDF 的整页或内嵌图片、文档内嵌图片时使用；对话回答始终使用聊天区当前选择的模型。",
+			"editor.visionHint": "列出所有已配置服务商中声明支持图片输入的模型；仅用于解析图片、PDF 整页或内嵌图片，对话回答始终使用聊天区当前选择的模型。",
 			"editor.hybridVisionRequired": "混合模式需要选择一个视觉模型，用于识别 PDF 中的图片公式。",
 			"editor.pagevisionVisionRequired": "整页视觉模式需要选择一个视觉模型，用于逐页转写 PDF。",
 			"editor.modelUnavailable": "（不可用）",
@@ -145,7 +145,41 @@ window.__ModuleLoader__.load({
 			"composer.none": "未选择任何知识库",
 			"composer.empty": "还没有知识库，请先在 设置 → 知识库 中创建。",
 			"composer.loading": "正在加载知识库…",
-			"composer.loadFailed": "无法加载知识库列表：{message}"
+			"composer.loadFailed": "无法加载知识库列表：{message}",
+			"cloud.addEmbedding": "接入云端嵌入模型…",
+			"cloud.addRerank": "接入云端重排模型…",
+			"cloud.embeddingTitle": "接入云端嵌入模型",
+			"cloud.rerankTitle": "接入云端重排模型",
+			"cloud.preset": "服务商预设",
+			"cloud.custom": "自定义（OpenAI 兼容）",
+			"cloud.presetHint": "API 地址、模型和维度已按预设填好，通常只需填 API Key。",
+			"cloud.console": "打开服务商控制台获取 API Key",
+			"cloud.apiKey": "API Key",
+			"cloud.apiKeyHint": "Key 保存在 DSH 凭据中，不写进插件配置，也不会在保存后回显。留空则使用这个 API 地址已保存的 Key。",
+			"cloud.advanced": "接口细节（已按预设填好，通常无需修改）",
+			"cloud.baseURL": "API 地址",
+			"cloud.baseURLHint": "通常填到 /v1 为止；嵌入会调用其后的 /embeddings，重排会调用 /rerank。",
+			"cloud.model": "模型名",
+			"cloud.dims": "向量维度",
+			"cloud.dimsHint": "可留空，测试成功后会自动填入。",
+			"cloud.batch": "批大小",
+			"cloud.test": "测试连接",
+			"cloud.testing": "测试中…",
+			"cloud.save": "测试并保存",
+			"cloud.saving": "正在测试并保存…",
+			"cloud.testOk": "连接成功：{message}",
+			"cloud.testFail": "连接失败：{message}",
+			"cloud.saveFail": "保存失败：{message}",
+			"cloud.requiredBase": "请填写 API 地址。",
+			"cloud.requiredModel": "请填写模型名。",
+			"cloud.badDims": "向量维度必须是正整数，或留空由测试自动检测。",
+			"cloud.savedModels": "已保存的云端模型",
+			"cloud.noSaved": "还没有保存的云端模型。",
+			"cloud.remove": "移除",
+			"cloud.removeBusy": "移除中…",
+			"cloud.keySaved": "Key 已保存",
+			"cloud.keyMissing": "未保存 Key",
+			"cloud.removeFailed": "无法移除：{message}"
 		};
 		const en = {
 			"nav.label": "Knowledge",
@@ -236,14 +270,14 @@ window.__ModuleLoader__.load({
 			"editor.testFailed": "Connection failed",
 			"editor.embedding": "Embedding model",
 			"editor.embeddingRequired": "Select an embedding model.",
-			"editor.embeddingNone": "No embedding model or local OpenAI-compatible embedding endpoint is currently available.",
+			"editor.embeddingNone": "No embedding model is available yet. Use the button below to connect a cloud OpenAI-compatible embedding model.",
 			"editor.rerank": "Rerank model",
 			"editor.rerankNone": "Not configured (no rerank)",
-			"editor.rerankNoneHint": "No reranker service is currently available, so leaving this empty disables reranking. Add an OpenAI-compatible /rerank endpoint under the plugin's rerankModels config and it will become selectable here.",
+			"editor.rerankNoneHint": "Leave this empty to disable reranking. You can also use the button below to connect a cloud OpenAI-compatible reranker.",
 			"editor.vision": "Vision model",
 			"editor.visionNone": "Not configured",
 			"editor.visionEmpty": "No configured model currently advertises image input.",
-			"editor.visionHint": "Used only to parse image files, whole PDF pages, images embedded in PDFs, or images embedded in documents. The chat answer always uses the model currently selected in the chat composer.",
+			"editor.visionHint": "Lists every configured provider's model that advertises image input. These are used only to parse images, whole PDF pages, or images embedded in documents; chat answers always use the model currently selected in the composer.",
 			"editor.hybridVisionRequired": "Hybrid mode requires a vision model to transcribe formulas embedded as images in a PDF.",
 			"editor.pagevisionVisionRequired": "Full-page vision requires a vision model to transcribe the PDF page by page.",
 			"editor.modelUnavailable": " (unavailable)",
@@ -268,7 +302,41 @@ window.__ModuleLoader__.load({
 			"composer.none": "No library selected",
 			"composer.empty": "No knowledge base yet. Create one under Settings → Knowledge.",
 			"composer.loading": "Loading libraries…",
-			"composer.loadFailed": "Couldn't load libraries: {message}"
+			"composer.loadFailed": "Couldn't load libraries: {message}",
+			"cloud.addEmbedding": "Connect a cloud embedding model…",
+			"cloud.addRerank": "Connect a cloud rerank model…",
+			"cloud.embeddingTitle": "Connect a cloud embedding model",
+			"cloud.rerankTitle": "Connect a cloud rerank model",
+			"cloud.preset": "Provider preset",
+			"cloud.custom": "Custom (OpenAI-compatible)",
+			"cloud.presetHint": "The API URL, model and dimensions are filled from the preset. Usually you only need the API key.",
+			"cloud.console": "Open the provider console for an API key",
+			"cloud.apiKey": "API key",
+			"cloud.apiKeyHint": "The key is stored in DSH credentials, not in plugin configuration, and is never shown again. Leave it empty to reuse the key already stored for this API URL.",
+			"cloud.advanced": "Endpoint details (filled by the preset; usually no changes needed)",
+			"cloud.baseURL": "API URL",
+			"cloud.baseURLHint": "Usually ends at /v1; the plugin calls /embeddings or /rerank after it.",
+			"cloud.model": "Model name",
+			"cloud.dims": "Vector dimensions",
+			"cloud.dimsHint": "Leave empty to detect it with a successful connection test.",
+			"cloud.batch": "Batch size",
+			"cloud.test": "Test connection",
+			"cloud.testing": "Testing…",
+			"cloud.save": "Test and save",
+			"cloud.saving": "Testing and saving…",
+			"cloud.testOk": "Connection OK: {message}",
+			"cloud.testFail": "Connection failed: {message}",
+			"cloud.saveFail": "Couldn't save: {message}",
+			"cloud.requiredBase": "Enter the API URL.",
+			"cloud.requiredModel": "Enter the model name.",
+			"cloud.badDims": "Vector dimensions must be a positive integer or left empty for automatic detection.",
+			"cloud.savedModels": "Saved cloud models",
+			"cloud.noSaved": "No cloud model has been saved yet.",
+			"cloud.remove": "Remove",
+			"cloud.removeBusy": "Removing…",
+			"cloud.keySaved": "Key stored",
+			"cloud.keyMissing": "No key stored",
+			"cloud.removeFailed": "Couldn't remove: {message}"
 		};
 		//#endregion
 
@@ -347,7 +415,11 @@ window.__ModuleLoader__.load({
 				providers: Array.isArray(c.providers) ? c.providers : [],
 				defaultVision: c.defaultVision || null,
 				defaultProvider: c.defaultProvider || null,
-				mineru: c.mineru && typeof c.mineru === "object" ? c.mineru : { available: false, message: "" }
+				mineru: c.mineru && typeof c.mineru === "object" ? c.mineru : { available: false, message: "" },
+				cloudPresets: {
+					embedding: Array.isArray(c.cloudPresets && c.cloudPresets.embedding) ? c.cloudPresets.embedding : [],
+					rerank: Array.isArray(c.cloudPresets && c.cloudPresets.rerank) ? c.cloudPresets.rerank : []
+				}
 			};
 		}
 		function visionKey(provider, model) {
@@ -581,15 +653,226 @@ window.__ModuleLoader__.load({
 			return list;
 		}
 
+		function cloudFormFromPreset(kind, preset) {
+			if (!preset) {
+				return {
+					presetId: "custom",
+					baseURL: "",
+					model: "",
+					dims: "",
+					maxBatchItems: "16",
+					providerName: "自定义",
+					apiKey: ""
+				};
+			}
+			return {
+				presetId: preset.id,
+				baseURL: preset.baseURL || "",
+				model: preset.model || "",
+				dims: kind === "embedding" && preset.dims ? String(preset.dims) : "",
+				maxBatchItems: kind === "embedding" && preset.maxBatchItems ? String(preset.maxBatchItems) : "16",
+				providerName: preset.providerName || "",
+				apiKey: ""
+			};
+		}
+
+		function CloudModelsDialog(props) {
+			const { t, call } = useKb();
+			const { kind, catalog, onClose, onCatalogChange, onSelected, onRemoved } = props;
+			const alive = useAlive();
+			const presets = (catalog.cloudPresets && catalog.cloudPresets[kind]) || [];
+			const [form, setForm] = useState(() => cloudFormFromPreset(kind, presets[0] || null));
+			const [test, setTest] = useState({ busy: false, result: null, error: null });
+			const [saving, setSaving] = useState(false);
+			const [saveError, setSaveError] = useState(null);
+			const [removingId, setRemovingId] = useState("");
+			const [removeError, setRemoveError] = useState(null);
+			const titleId = useRef(nextId("kb-cloud-title")).current;
+			const idPrefix = useRef(nextId("kb-cloud")).current;
+			const presetId = idPrefix + "-preset";
+			const apiKeyId = idPrefix + "-key";
+			const baseId = idPrefix + "-base";
+			const modelId = idPrefix + "-model";
+			const dimsId = idPrefix + "-dims";
+			const batchId = idPrefix + "-batch";
+			const activePreset = presets.find((p) => p && p.id === form.presetId) || null;
+			const savedModels = (kind === "embedding" ? catalog.embeddingModels : catalog.rerankModels)
+				.filter((m) => m && m.source === "cloud");
+			const isEmbedding = kind === "embedding";
+
+			const clearFeedback = () => {
+				setTest({ busy: false, result: null, error: null });
+				setSaveError(null);
+				setRemoveError(null);
+			};
+			const patchForm = (patch) => {
+				setForm((previous) => ({ ...previous, ...patch }));
+				clearFeedback();
+			};
+			const choosePreset = (id) => {
+				const preset = presets.find((p) => p && p.id === id) || null;
+				setForm(cloudFormFromPreset(kind, preset));
+				clearFeedback();
+			};
+
+			const buildPayload = () => ({
+				kind,
+				presetId: form.presetId === "custom" ? null : form.presetId,
+				providerName: form.presetId === "custom" ? "自定义" : (form.providerName || ""),
+				baseURL: form.baseURL.trim(),
+				model: form.model.trim(),
+				dims: isEmbedding && form.dims !== "" ? Number(form.dims) : undefined,
+				maxBatchItems: isEmbedding ? Number(form.maxBatchItems || "16") : undefined,
+				apiKey: form.apiKey.trim()
+			});
+
+			const validationError = () => {
+				if (!form.baseURL.trim()) return t("cloud.requiredBase");
+				if (!form.model.trim()) return t("cloud.requiredModel");
+				if (isEmbedding && form.dims !== "" && !(Number.isInteger(Number(form.dims)) && Number(form.dims) > 0)) return t("cloud.badDims");
+				return null;
+			};
+
+			const runTest = async () => {
+				const invalid = validationError();
+				if (invalid) {
+					setTest({ busy: false, result: null, error: invalid });
+					return;
+				}
+				setTest({ busy: true, result: null, error: null });
+				setSaveError(null);
+				try {
+					const value = await call("kb/cloud.test", buildPayload());
+					if (!alive.current) return;
+					if (value && value.ok && isEmbedding && value.dims && !form.dims) {
+						setForm((previous) => ({ ...previous, dims: String(value.dims) }));
+					}
+					setTest({ busy: false, result: value || { ok: false, message: "" }, error: null });
+				} catch (err) {
+					if (alive.current) setTest({ busy: false, result: null, error: errorMessage(err) });
+				}
+			};
+
+			const runSave = async () => {
+				const invalid = validationError();
+				if (invalid) {
+					setSaveError(invalid);
+					return;
+				}
+				setSaving(true);
+				setSaveError(null);
+				setTest({ busy: false, result: null, error: null });
+				try {
+					const value = await call("kb/cloud.save", buildPayload());
+					if (!alive.current) return;
+					if (!value || !value.model || !value.catalog) throw new Error("服务端没有返回已保存的模型");
+					setSaving(false);
+					onCatalogChange(value.catalog);
+					onSelected(kind, value.model.id);
+				} catch (err) {
+					if (!alive.current) return;
+					setSaving(false);
+					setSaveError(t("cloud.saveFail", { message: errorMessage(err) }));
+				}
+			};
+
+			const removeModel = async (model) => {
+				if (removingId) return;
+				setRemovingId(model.id);
+				setRemoveError(null);
+				try {
+					const value = await call("kb/cloud.remove", { kind, id: model.id });
+					if (!alive.current) return;
+					onCatalogChange(value.catalog);
+					onRemoved(kind, model.id);
+				} catch (err) {
+					if (alive.current) setRemoveError(t("cloud.removeFailed", { message: errorMessage(err) }));
+				} finally {
+					if (alive.current) setRemovingId("");
+				}
+			};
+
+			return h(Modal, { open: true, onClose: saving ? () => {} : onClose, labelledBy: titleId, className: "kb-modal-lg" },
+				h("div", { className: "kb-modal-body" },
+					h("h2", { id: titleId, className: "kb-modal-title" }, t(isEmbedding ? "cloud.embeddingTitle" : "cloud.rerankTitle")),
+					h("fieldset", { className: "kb-fieldset", disabled: saving },
+						h(Field, { label: t("cloud.preset"), htmlFor: presetId, hint: t("cloud.presetHint") },
+							h("select", {
+								id: presetId, className: "kb-select", value: form.presetId,
+								onChange: (e) => choosePreset(e.target.value)
+							},
+								presets.map((preset) => h("option", { key: preset.id, value: preset.id }, preset.label || preset.id)),
+								h("option", { value: "custom" }, t("cloud.custom"))),
+							activePreset && activePreset.consoleUrl
+								? h("p", { className: "kb-field-hint" },
+									h("a", { className: "kb-cloud-link", href: activePreset.consoleUrl, target: "_blank", rel: "noreferrer" }, t("cloud.console")))
+								: null),
+						h(Field, { label: t("cloud.apiKey"), htmlFor: apiKeyId, hint: t("cloud.apiKeyHint") },
+							h("input", {
+								id: apiKeyId, className: "kb-input", type: "password", value: form.apiKey,
+								autoComplete: "off", spellCheck: false, placeholder: "sk-…",
+								onChange: (e) => patchForm({ apiKey: e.target.value })
+							})),
+						h("p", { className: "kb-field-label" }, t("cloud.advanced")),
+						h("div", { className: "kb-cloud-grid" },
+							h(Field, { label: t("cloud.baseURL"), htmlFor: baseId, hint: t("cloud.baseURLHint") },
+								h("input", {
+									id: baseId, className: "kb-input", type: "url", value: form.baseURL,
+									spellCheck: false, onChange: (e) => patchForm({ baseURL: e.target.value })
+								})),
+							h(Field, { label: t("cloud.model"), htmlFor: modelId },
+								h("input", {
+									id: modelId, className: "kb-input", type: "text", value: form.model,
+									spellCheck: false, onChange: (e) => patchForm({ model: e.target.value })
+								})),
+							isEmbedding ? h(Field, { label: t("cloud.dims"), htmlFor: dimsId, hint: t("cloud.dimsHint") },
+								h("input", {
+									id: dimsId, className: "kb-input", type: "number", min: 1, step: 1,
+									value: form.dims, onChange: (e) => patchForm({ dims: e.target.value })
+								})) : null,
+							isEmbedding ? h(Field, { label: t("cloud.batch"), htmlFor: batchId },
+								h("input", {
+									id: batchId, className: "kb-input", type: "number", min: 1, max: 64, step: 1,
+									value: form.maxBatchItems, onChange: (e) => patchForm({ maxBatchItems: e.target.value })
+								})) : null),
+						test.result ? h("p", {
+							className: "kb-test-result " + (test.result.ok ? "kb-ok" : "kb-bad"), role: "status"
+						}, test.result.message || "") : null,
+						test.error ? h("p", { className: "kb-test-result kb-bad", role: "alert" }, test.error) : null,
+						saveError ? h("p", { className: "kb-alert", role: "alert" }, saveError) : null,
+						h("div", { className: "kb-cloud-actions" },
+							h("button", { type: "button", className: "kb-btn kb-btn-outline", disabled: test.busy || saving, onClick: () => void runTest() },
+								test.busy ? h(Spinner, null) : null, test.busy ? t("cloud.testing") : t("cloud.test")),
+							h("button", { type: "button", className: "kb-btn kb-btn-primary", disabled: test.busy || saving, onClick: () => void runSave() },
+								saving ? h(Spinner, null) : null, saving ? t("cloud.saving") : t("cloud.save"))),
+						h("div", { className: "kb-cloud-saved" },
+							h("p", { className: "kb-field-label" }, t("cloud.savedModels")),
+							savedModels.length === 0 ? h("p", { className: "kb-field-hint" }, t("cloud.noSaved")) : null,
+							removeError ? h("p", { className: "kb-alert", role: "alert" }, removeError) : null,
+							savedModels.map((model) => h("div", { key: model.id, className: "kb-cloud-row" },
+								h("div", { className: "kb-cloud-row-text" },
+									h("span", { className: "kb-cloud-row-name" }, model.label || model.id),
+									h("span", { className: "kb-field-hint" }, (model.baseURL || "") + " · " + (model.model || "")),
+									model.warning ? h("span", { className: "kb-field-hint kb-warn" }, model.warning) : null),
+								h("button", {
+									type: "button", className: "kb-btn kb-btn-ghost kb-btn-danger kb-btn-xs",
+									disabled: Boolean(removingId),
+									onClick: () => void removeModel(model)
+								}, removingId === model.id ? h(Spinner, null) : null, removingId === model.id ? t("cloud.removeBusy") : t("cloud.remove")))))),
+					h("div", { className: "kb-modal-foot" },
+						h("button", { type: "button", className: "kb-btn kb-btn-outline", disabled: saving, onClick: onClose }, t("action.close")))));
+		}
+
 		function EditorDialog(props) {
 			const { t, call } = useKb();
-			const { mode, library, catalog, onClose, onSubmit } = props;
+			const { mode, library, catalog, onClose, onSubmit, onCatalogChange } = props;
 			const alive = useAlive();
 			const [draft, setDraft] = useState(() => initialDraft(mode, library, catalog));
 			const [errors, setErrors] = useState({});
 			const [busy, setBusy] = useState(false);
 			const [submitError, setSubmitError] = useState(null);
 			const [test, setTest] = useState({ busy: false, result: null, error: null });
+			const [cloudDialog, setCloudDialog] = useState(null);
 			const titleId = useRef(nextId("kb-editor")).current;
 			const nameId = useRef(nextId("kb-name")).current;
 			const parserId = useRef(nextId("kb-parser")).current;
@@ -645,6 +928,22 @@ window.__ModuleLoader__.load({
 				} catch (err) {
 					if (alive.current) setTest({ busy: false, result: null, error: errorMessage(err) });
 				}
+			};
+
+			const acceptCloudCatalog = (nextCatalog) => {
+				if (typeof onCatalogChange === "function") onCatalogChange(nextCatalog);
+			};
+			const acceptCloudSelection = (kind, modelId) => {
+				if (kind === "embedding") setDraft((d) => ({ ...d, embeddingId: modelId }));
+				else setDraft((d) => ({ ...d, rerankId: modelId }));
+				setCloudDialog(null);
+			};
+			const acceptCloudRemoval = (kind, modelId) => {
+				setDraft((d) => {
+					if (kind === "embedding" && d.embeddingId === modelId) return { ...d, embeddingId: "" };
+					if (kind === "rerank" && d.rerankId === modelId) return { ...d, rerankId: "" };
+					return d;
+				});
 			};
 
 			const handleSubmit = async (event) => {
@@ -746,7 +1045,11 @@ window.__ModuleLoader__.load({
 								embeddings.map((m) => h("option", {
 									key: m.id, value: m.id,
 									disabled: !m.available && m.id !== draft.embeddingId
-								}, (m.label || m.id) + (m.available ? "" : t("editor.modelUnavailable")))))),
+								}, (m.label || m.id) + (m.available ? "" : t("editor.modelUnavailable"))))),
+							h("button", {
+								type: "button", className: "kb-btn kb-btn-outline kb-btn-xs kb-cloud-button",
+								onClick: () => setCloudDialog("embedding")
+							}, "＋ " + t("cloud.addEmbedding"))),
 						h(Field, {
 							label: t("editor.rerank"), htmlFor: rerankId,
 							hint: reranks.length === 0 ? t("editor.rerankNoneHint")
@@ -761,7 +1064,11 @@ window.__ModuleLoader__.load({
 								reranks.map((m) => h("option", {
 									key: m.id, value: m.id,
 									disabled: !m.available && m.id !== draft.rerankId
-								}, (m.label || m.id) + (m.available ? "" : t("editor.modelUnavailable")))))),
+								}, (m.label || m.id) + (m.available ? "" : t("editor.modelUnavailable"))))),
+							h("button", {
+								type: "button", className: "kb-btn kb-btn-outline kb-btn-xs kb-cloud-button",
+								onClick: () => setCloudDialog("rerank")
+							}, "＋ " + t("cloud.addRerank"))),
 						h(Field, {
 							label: t("editor.vision"), htmlFor: visionId,
 							hint: visionEntries.length === 0 ? t("editor.visionEmpty") : t("editor.visionHint"),
@@ -782,7 +1089,18 @@ window.__ModuleLoader__.load({
 						h("button", { type: "button", className: "kb-btn kb-btn-outline", onClick: onClose, disabled: busy }, t("action.cancel")),
 						h("button", { type: "submit", className: "kb-btn kb-btn-primary", disabled: busy || embeddings.length === 0 },
 							busy ? h(Spinner, null) : null,
-							busy ? t("action.working") : mode === "create" ? t("action.createSubmit") : t("action.save")))));
+							busy ? t("action.working") : mode === "create" ? t("action.createSubmit") : t("action.save"))
+					)
+				),
+				cloudDialog ? h(CloudModelsDialog, {
+					key: cloudDialog,
+					kind: cloudDialog,
+					catalog,
+					onClose: () => setCloudDialog(null),
+					onCatalogChange: acceptCloudCatalog,
+					onSelected: acceptCloudSelection,
+					onRemoved: acceptCloudRemoval
+				}) : null);
 		}
 		//#endregion
 
@@ -1126,6 +1444,9 @@ window.__ModuleLoader__.load({
 						library: editor.library,
 						catalog,
 						onClose: () => setEditor(null),
+						onCatalogChange: (nextCatalog) => {
+							if (alive.current) setState((s) => ({ ...s, catalog: normCatalog(nextCatalog) }));
+						},
 						onSubmit: submitDraft
 					}) : null,
 					confirm ? h(ConfirmDialog, {
@@ -1403,7 +1724,7 @@ dialog.kb-modal-lg{width:min(860px,calc(100vw - 32px))}
 .kb-modal-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:4px}
 .kb-fieldset{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;border:0;min-width:0}
 .kb-field{display:flex;flex-direction:column;gap:4px;min-width:0}
-.kb-field-label{font-size:13px;font-weight:500;line-height:20px;color:var(--dsw-alias-label-primary)}
+		.kb-field-label{margin:0;font-size:13px;font-weight:500;line-height:20px;color:var(--dsw-alias-label-primary)}
 .kb-field-hint{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}
 .kb-field-error{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary)}
 .kb-mineru{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:.5px solid var(--dsw-alias-border-l2);border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 55%,transparent)}
@@ -1411,8 +1732,16 @@ dialog.kb-modal-lg{width:min(860px,calc(100vw - 32px))}
 .kb-mineru-label{flex:none;color:var(--dsw-alias-label-tertiary)}
 .kb-mineru-value{min-width:0;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 .kb-mineru-test{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.kb-test-result{font-size:12px;line-height:18px;overflow-wrap:anywhere;min-width:0}
-.kb-test-detail{margin-left:6px;color:var(--dsw-alias-label-tertiary)}
+		.kb-test-result{margin:0;font-size:12px;line-height:18px;overflow-wrap:anywhere;min-width:0}
+		.kb-test-detail{margin-left:6px;color:var(--dsw-alias-label-tertiary)}
+		.kb-cloud-button{align-self:flex-start;margin-top:2px;white-space:normal}
+		.kb-cloud-link{color:var(--dsw-alias-brand-primary);overflow-wrap:anywhere}
+		.kb-cloud-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+		.kb-cloud-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+		.kb-cloud-saved{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:.5px solid var(--dsw-alias-border-l2)}
+		.kb-cloud-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 55%,transparent)}
+		.kb-cloud-row-text{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:2px}
+		.kb-cloud-row-name{font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}
 .kb-tabs{display:flex;gap:4px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-interactive-bg-hover) 60%,transparent)}
 .kb-tab{flex:1;height:28px;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kb-tab[aria-selected="true"]{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-weight:500;box-shadow:inset 0 0 0 .5px var(--dsw-alias-border-l2)}
@@ -1430,7 +1759,7 @@ dialog.kb-modal-lg{width:min(860px,calc(100vw - 32px))}
 .kb-chip-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kb-chip-badge{flex:none;padding:0 6px;border-radius:999px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-label-primary) 10%,transparent);font-variant-numeric:tabular-nums}
 .kb-chip-badge-temp{color:var(--dsw-alias-state-warn-label);background:color-mix(in srgb,var(--dsw-alias-state-warn-label) 16%,transparent)}
-@media (max-width:640px){.kb-summary{grid-template-columns:minmax(0,1fr)}.kb-head{flex-direction:column}.kb-toolbar{width:100%}}
+		@media (max-width:640px){.kb-summary{grid-template-columns:minmax(0,1fr)}.kb-head{flex-direction:column}.kb-toolbar{width:100%}.kb-cloud-grid{grid-template-columns:minmax(0,1fr)}}
 `;
 		//#endregion
 
